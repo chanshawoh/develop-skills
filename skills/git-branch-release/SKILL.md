@@ -1,9 +1,9 @@
 ---
-name: merge-branch-release
-description: Use when the user wants to merge the current branch into another branch, repeat a previous merge after new local changes, publish code, push to a target branch, release to test/pre-release/prod, or says to merge and push, including workspaces that contain multiple Git repositories.
+name: git-branch-release
+description: Use when the user wants to publish a Git branch or verify its upstream, merge one branch into another, repeat a release after new local changes, push to a target branch, or release to test/pre-release/prod, including workspaces that contain multiple Git repositories.
 ---
 
-# Merge Branch Release
+# Git Branch Release
 
 ## Operating Contract
 
@@ -14,7 +14,8 @@ previous SHA check alone.
 Before mutation, resolve and record:
 
 - `repo_root`, `remote_name`, and `remote_url`
-- `current_branch`, `source_branch`, and after source commit, `source_tip`
+- `current_branch`, `source_branch`, its configured `source_upstream`, and after
+  source commit, `source_tip`
 - `target_branch`, `target_path`, and after target update, `target_before`
 
 Commit and push only relevant source work, update exactly the requested target,
@@ -55,6 +56,8 @@ and ask for the exact decision when any of these applies:
 - The target branch is missing and would need creation.
 - A source push is rejected or target update is non-fast-forward and recovery
   would require pull, merge, rebase, reset, force push, or history rewriting.
+- The source branch tracks a different remote ref and repository convention or
+  user intent does not make clear whether that configuration is intentional.
 - A conflict requires choosing business behavior, deleting either side's code,
   changing an API/data contract, or selecting a whole non-generated file with
   `--ours` or `--theirs`.
@@ -95,6 +98,7 @@ git rev-parse --show-toplevel
 git branch --show-current
 git worktree list --porcelain
 git status --short
+git status --short --branch
 git diff --staged
 git diff
 git log --oneline -10
@@ -105,6 +109,20 @@ noise. Do not include unrelated work without approval. Do not treat suspected
 secrets, credentials, `.env`, config, or key material as a special merge
 blocker; preserve relevant requested contents exactly unless the user separately
 asks for cleanup.
+
+Keep three independent states separate:
+
+- Uncommitted work: index and worktree output from `git status --short`,
+  `git diff --staged`, and `git diff`.
+- Source publication: left/right commit counts between `source_branch` and
+  `refs/remotes/<remote_name>/<source_branch>` after fetch.
+- Tracking configuration: the exact ref named by `source_branch@{upstream}`, if
+  one exists.
+
+Never describe `ahead` or `behind` as uncommitted code. Those counts describe
+commits relative to a specific comparison ref. Do not use counts from
+`git status -sb` as source-publication evidence until its upstream identity has
+been verified.
 
 ### 2. Resolve source, target, and execution path
 
@@ -150,10 +168,40 @@ remote URL. Push the explicit ref:
 git push <remote_name> <source_branch>:refs/heads/<source_branch>
 ```
 
-Use `-u` only when establishing upstream. If rejected, stop before target work;
-do not pull, merge, rebase, reset, or force push without the user's decision.
-Capture `source_tip`, verify the remote source equals it, and freeze that SHA for
-this attempt.
+An explicit refspec makes the push destination unambiguous, but does not create
+or change the branch's configured upstream. Inspect the source branch's upstream
+independently. Refresh remote-tracking refs before commit-count comparisons and
+use the remote equality check, not a possibly stale local ref, as publication
+proof. For example:
+
+```bash
+git rev-parse --abbrev-ref --symbolic-full-name <source_branch>@{upstream}
+git rev-list --left-right --count \
+  refs/remotes/<remote_name>/<source_branch>...<source_branch>
+```
+
+For an ordinary published feature branch, expect
+`<remote_name>/<source_branch>` unless the user or repository convention says it
+intentionally tracks another ref. After the remote source ref exists:
+
+- If no upstream exists, establish the expected one with `git push -u` during
+  the source push or `git branch --set-upstream-to` afterward.
+- If the upstream points elsewhere and no contrary intent exists, repair only
+  the local tracking configuration with
+  `git branch --set-upstream-to=<remote_name>/<source_branch> <source_branch>`,
+  then verify the resolved upstream and left/right counts.
+- If the different upstream may be intentional, do not change it silently;
+  report both refs and enter a User Decision Gate. The explicit source push may
+  still be evaluated separately because it does not depend on upstream.
+
+When explaining a mismatch, inspect branch config and reflog. A branch created
+from a remote-tracking branch may inherit that ref as upstream, while a later
+explicit refspec push without `-u` leaves it unchanged. State that as the cause
+only when the repository evidence supports it.
+
+If the source push is rejected, stop before target work; do not pull, merge,
+rebase, reset, or force push without the user's decision. Capture `source_tip`,
+verify the remote source equals it, and freeze that SHA for this attempt.
 
 ### 4. Prepare and update target
 
@@ -222,8 +270,9 @@ target work used another path, leave that path on its target and return to the
 original `repo_root`.
 
 Recheck the original status and report residual dirty files, conflicts, and
-source ahead/behind state. Delete a branch only after verified target push and
-explicit user approval.
+source synchronization. Label configured-upstream counts separately from the
+same-name remote source comparison whenever they differ. Delete a branch only
+after verified target push and explicit user approval.
 
 ### Verified skip
 
@@ -292,8 +341,10 @@ user explicitly selects that action after reviewing its scope and impact.
 ## Final Response
 
 Report repository/remote selection, merge contract SHAs, source commit/push,
-source validation run/reuse/Fast Mode skip, target update, merge or verified
-skip, combined-diff risk review and target validation, target push and remote
-equality, execution path/isolation, final branch/worktree, residual status,
-user decisions, recovery actions, and unresolved risks. Include the prominent
-`THEIRS CODE CHANGED` section whenever applicable.
+source upstream and same-name remote synchronization, source validation
+run/reuse/Fast Mode skip, target update, merge or verified skip, combined-diff
+risk review and target validation, target push and remote equality, execution
+path/isolation, final branch/worktree, residual status, user decisions, recovery
+actions, and unresolved risks. Report uncommitted changes separately from
+commit ahead/behind counts, and identify the comparison ref for every count.
+Include the prominent `THEIRS CODE CHANGED` section whenever applicable.
