@@ -20,6 +20,11 @@ along unrelated project state.
 
 | Skill | Purpose |
 | --- | --- |
+| [`domain-modeling`](skills/domain-modeling/) | Establish evidence-backed business terminology, rules, states, and boundaries without imposing a new architecture. |
+| [`code-review`](skills/code-review/) | Review requirements and correctness across committed, staged, unstaged, and untracked changes. |
+| [`tdd`](skills/tdd/) | Deliver small behavior-tested slices with red/green/refactor, reusing clear requirements and existing authorization. |
+| [`to-tickets`](skills/to-tickets/) | Split larger features into independently verifiable tasks with dependencies and optional Yunxiao or Obsidian delivery. |
+| [`diagnosing-bugs`](skills/diagnosing-bugs/) | Investigate hard-to-reproduce issues through evidence and falsifiable hypotheses, with explicit uncertainty. |
 | [`cursor-agent`](skills/cursor-agent/) | Delegate implementation, refactoring, debugging, testing, reviews, and fix loops to Cursor CLI Agent in headless mode. |
 | [`database-mcp-guard`](skills/database-mcp-guard/) | Prefer project-matched database MCP tools and require confirmation before destructive database operations. |
 | [`macos-local-runtime`](skills/macos-local-runtime/) | Run and troubleshoot Java, Node.js, Python, and build tools on macOS with minimal environment changes. |
@@ -30,6 +35,13 @@ along unrelated project state.
 | [`omx-cursor-agent`](skills/omx-cursor-agent/) | Use OMX/Codex for planning and verification while Cursor CLI Agent handles implementation. |
 | [`omx-omo-agent`](skills/omx-omo-agent/) | Orchestrate planning, implementation handoff, verification, documentation, and fix loops across OMX and OMO. |
 | [`opencode-omo-agent`](skills/opencode-omo-agent/) | Delegate planning, implementation, debugging, testing, reviews, and fix loops to OMO/OpenCode agents. |
+
+Start with `domain-modeling`, `code-review`, and `tdd` when the task calls for
+them. Use `to-tickets` for larger features and `diagnosing-bugs` for difficult
+investigations. These five workflows were independently written from the
+[mattpocock/skills assessment baseline](https://github.com/mattpocock/skills/tree/c55ee46073ed923f86ce59a5eb3b6d895095d1b7),
+adapted for evidence-based work and existing authorization boundaries. They
+are independently installable and do not automatically invoke one another.
 
 ## Repository Layout
 
@@ -98,6 +110,11 @@ external reuse.
 
 | 技能 | 用途 |
 | --- | --- |
+| [`domain-modeling`](skills/domain-modeling/) | 依据真实证据梳理业务术语、规则、状态与边界，不强加新架构。 |
+| [`code-review`](skills/code-review/) | 对照需求与正确性，覆盖已提交、暂存、未暂存和未跟踪变更。 |
+| [`tdd`](skills/tdd/) | 用红绿重构交付小步行为切片，沿用明确需求与已有授权，减少重复确认。 |
+| [`to-tickets`](skills/to-tickets/) | 将大功能拆为可独立验收的任务，明确依赖，按需落入云效或 Obsidian。 |
+| [`diagnosing-bugs`](skills/diagnosing-bugs/) | 通过证据与可检验假设排查难复现问题，明确诊断结论的不确定性。 |
 | [`cursor-agent`](skills/cursor-agent/) | 将编码实现、重构、调试、测试、审查及修复循环委派给无头模式的 Cursor CLI Agent。 |
 | [`database-mcp-guard`](skills/database-mcp-guard/) | 数据库操作前优先选择与项目匹配的 MCP 工具，并在执行破坏性操作前要求明确确认。 |
 | [`macos-local-runtime`](skills/macos-local-runtime/) | 以尽量少的环境改动在 macOS 上运行和排查 Java、Node.js、Python 及构建工具。 |
@@ -108,6 +125,11 @@ external reuse.
 | [`omx-cursor-agent`](skills/omx-cursor-agent/) | 由 OMX/Codex 负责规划与验证，Cursor CLI Agent 负责具体实现。 |
 | [`omx-omo-agent`](skills/omx-omo-agent/) | 在 OMX 与 OMO 之间编排规划、实现交接、验证、项目文档和持续修复流程。 |
 | [`opencode-omo-agent`](skills/opencode-omo-agent/) | 将规划、实现、调试、测试、审查及修复循环委派给 OMO/OpenCode 智能体。 |
+
+按任务需要优先使用 `domain-modeling`、`code-review` 和 `tdd`；大功能再用
+`to-tickets`，难复现问题再用 `diagnosing-bugs`。这五个流程依据
+[mattpocock/skills 评估基线](https://github.com/mattpocock/skills/tree/c55ee46073ed923f86ce59a5eb3b6d895095d1b7)
+独立编写，适配证据核查与已有授权边界；可独立安装，不自动相互调用。
 
 ## 仓库结构
 
