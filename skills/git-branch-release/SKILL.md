@@ -1,6 +1,6 @@
 ---
 name: git-branch-release
-description: Use when the user wants to publish a Git branch or verify its upstream, merge one branch into another, repeat a release after new local changes, push to a target branch, or release to test/pre-release/prod, including workspaces that contain multiple Git repositories.
+description: Use when the user wants to publish a Git branch, verify or repair upstream/fetch tracking (including branches shown as unpublished after push), merge branches, repeat a release, or release to test/pre-release/prod, including multi-repository workspaces.
 ---
 
 # Git Branch Release
@@ -10,6 +10,10 @@ description: Use when the user wants to publish a Git branch or verify its upstr
 Treat every merge request, including a repeated request, as a fresh release
 attempt. Git state is authoritative; never rely on conversational memory or a
 previous SHA check alone.
+
+For publication/tracking-only requests, apply repository resolution, the fetch
+and upstream checks, and final verification; skip target/merge steps. A tracking
+repair alone does not authorize committing or pushing code.
 
 Before mutation, resolve and record:
 
@@ -110,12 +114,14 @@ secrets, credentials, `.env`, config, or key material as a special merge
 blocker; preserve relevant requested contents exactly unless the user separately
 asks for cleanup.
 
-Keep three independent states separate:
+Keep four independent states separate:
 
 - Uncommitted work: index and worktree output from `git status --short`,
   `git diff --staged`, and `git diff`.
-- Source publication: left/right commit counts between `source_branch` and
-  `refs/remotes/<remote_name>/<source_branch>` after fetch.
+- Source publication: the live remote branch SHA, compared with the local tip;
+  use a freshly fetched remote-tracking ref for left/right commit counts.
+- Fetch coverage: `remote.<remote_name>.fetch` determines which remote branches
+  are mapped into local remote-tracking refs during ordinary fetch.
 - Tracking configuration: the exact ref named by `source_branch@{upstream}`, if
   one exists.
 
@@ -123,6 +129,50 @@ Never describe `ahead` or `behind` as uncommitted code. Those counts describe
 commits relative to a specific comparison ref. Do not use counts from
 `git status -sb` as source-publication evidence until its upstream identity has
 been verified.
+
+### 1a. Preserve and verify remote branch visibility
+
+For ordinary development clones, retain all-branch fetch coverage. Do not use
+`clone --single-branch`, `remote add -t`, `remote set-branches <remote> <branch>`,
+or overwrite `remote.<remote>.fetch` with one branch merely to select a checkout.
+`clone --branch <branch>` selects the checkout without narrowing fetch coverage.
+`clone --depth <n>` implies single-branch unless `--no-single-branch` is added;
+use that option when a shallow development clone needs all branches. Honor an
+explicit request for restricted coverage. Apply this rule to temporary clones too.
+
+Before deciding a source or target is missing, inspect the chosen remote:
+
+```bash
+git config --show-origin --get-all remote.<remote_name>.fetch
+git ls-remote --exit-code --heads <remote_name> refs/heads/<branch>
+```
+
+Check all fetch values, including negative refspecs. A missing local
+`refs/remotes/...` ref, unresolved upstream, or an IDE's “Publish Branch” label
+does not prove the remote branch is absent. `ls-remote` exit 2 means no matching
+ref; authentication/network failures leave existence unknown. Report the latter
+as blocked verification, not a missing branch.
+
+When ordinary all-branch coverage is intended and the configuration is only a
+simple single-branch heads mapping, restore the standard repository-local rule:
+
+```bash
+git config --local --replace-all remote.<remote_name>.fetch '+refs/heads/*:refs/remotes/<remote_name>/*'
+git fetch <remote_name>
+```
+
+Record the old values and verify the effective configuration afterward. Never
+change global configuration or blindly replace custom/multiple mappings,
+negative exclusions, or an intentional restriction. Preserve those rules; if a
+needed branch falls outside them and intent is unclear, enter a User Decision
+Gate before changing coverage. Do not fetch around intentional exclusions.
+One-off `git fetch <remote> <branch>` may update only `FETCH_HEAD`; it does not
+repair persistent coverage. Fetch coverage does not create local branches or
+set their upstreams.
+
+Use branch config and reflog as evidence, not proof of the original clone
+command. A narrow fetch rule is consistent with `--single-branch`, but can also
+result from later configuration changes.
 
 ### 2. Resolve source, target, and execution path
 
@@ -136,7 +186,8 @@ unnamed trunk, prefer the remote default branch, then existing `main`, `master`,
 or `develop`. The named branch always wins over worktree paths.
 
 Require target and source to differ. Require the target to exist locally or as
-`refs/remotes/<remote_name>/<target_branch>` after a fetch. Naming `test`, `pre`,
+`refs/remotes/<remote_name>/<target_branch>` after a coverage-verified fetch;
+check the live remote before declaring it missing. Naming `test`, `pre`,
 `prod`, or another destination is not permission to create it. If missing,
 enter a User Decision Gate.
 
@@ -184,8 +235,10 @@ For an ordinary published feature branch, expect
 `<remote_name>/<source_branch>` unless the user or repository convention says it
 intentionally tracks another ref. After the remote source ref exists:
 
-- If no upstream exists, establish the expected one with `git push -u` during
-  the source push or `git branch --set-upstream-to` afterward.
+- If no upstream exists, first ensure fetch coverage includes the branch, then
+  establish the expected one with `git push -u` during an authorized source push
+  or `git branch --set-upstream-to` after fetching. If the remote already equals
+  the local tip, repair tracking locally; no additional push is needed.
 - If the upstream points elsewhere and no contrary intent exists, repair only
   the local tracking configuration with
   `git branch --set-upstream-to=<remote_name>/<source_branch> <source_branch>`,
@@ -193,6 +246,10 @@ intentionally tracks another ref. After the remote source ref exists:
 - If the different upstream may be intentional, do not change it silently;
   report both refs and enter a User Decision Gate. The explicit source push may
   still be evaluated separately because it does not depend on upstream.
+
+If upstream resolution fails, inspect `branch.<source_branch>.remote` and
+`branch.<source_branch>.merge` before treating it as unset. Repair missing fetch
+coverage/refs first; `push -u` alone does not widen the fetch rule.
 
 When explaining a mismatch, inspect branch config and reflog. A branch created
 from a remote-tracking branch may inherit that ref as upstream, while a later
@@ -273,6 +330,13 @@ Recheck the original status and report residual dirty files, conflicts, and
 source synchronization. Label configured-upstream counts separately from the
 same-name remote source comparison whenever they differ. Delete a branch only
 after verified target push and explicit user approval.
+
+For each branch whose publication/tracking was requested, verify the live remote
+SHA equals its local tip, ordinary fetch updates its remote-tracking ref, and
+its upstream resolves as intended. For a same-name upstream, require left/right
+counts `0 0` before reporting synchronized. Report publication, fetch coverage,
+and upstream separately when any check fails; an IDE label alone cannot override
+these checks. Do not claim the UI refreshed unless observed.
 
 ### Verified skip
 
