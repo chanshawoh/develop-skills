@@ -29,6 +29,7 @@ along unrelated project state.
 | [`database-mcp-guard`](skills/database-mcp-guard/) | Prefer project-matched database MCP tools and require confirmation before destructive database operations. |
 | [`macos-local-runtime`](skills/macos-local-runtime/) | Run and troubleshoot Java, Node.js, Python, and build tools on macOS with minimal environment changes. |
 | [`git-branch-release`](skills/git-branch-release/) | Safely publish, track, merge, push, and release Git branches while preserving the original working context. |
+| [`merge-compatibility`](skills/merge-compatibility/) | Diagnose compatibility issues when another branch is merged into the active development branch, and verify the effects of removing an old feature or patch. |
 | [`next-ai-drawio`](skills/next-ai-drawio/) | Configure and use Next AI Draw.io MCP for creating, previewing, editing, and exporting diagrams. |
 | [`obsidian-agile-project`](skills/obsidian-agile-project/) | Manage requirements, tasks, modules, releases, progress, and dashboards inside an Obsidian vault. |
 | [`omc-cursor-agent`](skills/omc-cursor-agent/) | Use OMC/Claude Code for planning and verification while Cursor CLI Agent handles implementation. |
@@ -119,6 +120,7 @@ external reuse.
 | [`database-mcp-guard`](skills/database-mcp-guard/) | 数据库操作前优先选择与项目匹配的 MCP 工具，并在执行破坏性操作前要求明确确认。 |
 | [`macos-local-runtime`](skills/macos-local-runtime/) | 以尽量少的环境改动在 macOS 上运行和排查 Java、Node.js、Python 及构建工具。 |
 | [`git-branch-release`](skills/git-branch-release/) | 安全完成 Git 分支发布、跟踪、合并、推送与版本发布，并保留原有工作上下文。 |
+| [`merge-compatibility`](skills/merge-compatibility/) | 排查其他分支合入当前开发分支后的兼容问题，核查撤销旧功能或补丁的影响。 |
 | [`next-ai-drawio`](skills/next-ai-drawio/) | 配置并使用 Next AI Draw.io MCP 创建、预览、编辑和导出各类图表。 |
 | [`obsidian-agile-project`](skills/obsidian-agile-project/) | 在 Obsidian 仓库中管理需求、任务、模块、版本、项目进度和仪表盘。 |
 | [`omc-cursor-agent`](skills/omc-cursor-agent/) | 由 OMC/Claude Code 负责规划与验证，Cursor CLI Agent 负责具体实现。 |
